@@ -1,5 +1,9 @@
 dependencies:
   idf: ">=6.0.2"
   badgeteam/badge-bsp: "=1.1.0"
-  nicolaielectronics/tanmatsu-wifi: "=1.3.1"
   robotman2412/pax-gfx: "=2.2.2"
+  # Capped below 2.6: from that version on the component adds a CMake
+  # chip-revision gate that hard-fails with "requires ESP32-P4 chip version
+  # >= 3.0". The Tanmatsu is rev v1.3, so without the cap the component
+  # manager resolves the newest release and nothing builds.
+  espressif/esp_audio_codec: ">=2.3.0,<2.6.0"

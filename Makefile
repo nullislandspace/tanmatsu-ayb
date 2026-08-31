@@ -71,12 +71,14 @@ badgelink:
 	git clone https://github.com/badgeteam/esp32-component-badgelink.git badgelink
 	cd badgelink/tools; ./install.sh
 
-APP_SLUG ?= com.example.template
-APP_INSTALL_BASE_PATH ?= /int/apps/
+APP_SLUG ?= at.cavac.ayb
+APP_TITLE ?= AYB
+APP_VERSION ?= 1
+APP_INSTALL_BASE_PATH ?= /sd/apps/
 APP_INSTALL_PATH = $(APP_INSTALL_BASE_PATH)$(APP_SLUG)
 
 .PHONY: install
-install: build
+install: build ayb.bin
 	@echo "=== Installing application ==="
 	@echo "Creating directory $(APP_INSTALL_PATH)..."
 	cd badgelink/tools; ./badgelink.sh $(BADGELINK_CONN) fs mkdir $(APP_INSTALL_PATH) || true
@@ -90,11 +92,80 @@ install: build
 	cd badgelink/tools; ./badgelink.sh $(BADGELINK_CONN) fs upload $(APP_INSTALL_PATH)/icon64.png ../../metadata/icon64.png
 	@echo "Uploading application.bin..."
 	cd badgelink/tools; ./badgelink.sh $(BADGELINK_CONN) fs upload $(APP_INSTALL_PATH)/application.bin ../../$(BUILD)/application.bin
+	@echo "Uploading ayb.bin..."
+	cd badgelink/tools; ./badgelink.sh $(BADGELINK_CONN) fs upload $(APP_INSTALL_PATH)/ayb.bin ../../ayb.bin
+	$(MAKE) install-appfs
 	@echo "=== Installation complete ==="
+
+# `badgelink start` resolves a slug through AppFS only (see
+# badgelink_startapp.c: appfsOpen(slug)), so the executable has to be registered
+# as an AppFS entry. That needs the dedicated `appfs upload` command, which
+# takes a slug (no file extension) plus a title and version -- writing the file
+# through `fs upload` does not create a usable AppFS entry.
+.PHONY: install-appfs
+install-appfs:
+	@echo "Uploading application.bin to AppFS as $(APP_SLUG)..."
+	cd badgelink/tools; ./badgelink.sh $(BADGELINK_CONN) appfs upload $(APP_SLUG) "$(APP_TITLE)" $(APP_VERSION) ../../$(BUILD)/application.bin
+
+.PHONY: appfs-list
+appfs-list:
+	cd badgelink/tools; ./badgelink.sh $(BADGELINK_CONN) appfs list
+
+# Remove a stale AppFS entry (e.g. after a slug change): make appfs-delete SLUG=AYB
+.PHONY: appfs-delete
+appfs-delete:
+	cd badgelink/tools; ./badgelink.sh $(BADGELINK_CONN) appfs delete $(or $(SLUG),$(APP_SLUG))
+
+# Firmware-only iteration: skips the icons, metadata and the 1.6 MB resource.
+.PHONY: reinstall
+reinstall: build install-appfs
 
 .PHONY: run
 run:
 	cd badgelink/tools; ./badgelink.sh $(BADGELINK_CONN) start $(APP_SLUG)
+
+# App repository
+
+APP_REPO_PATH ?= ../tanmatsu-app-repository/$(APP_SLUG)
+
+.PHONY: apprepo
+apprepo: build ayb.bin
+	@echo "=== Updating app repository ==="
+	mkdir -p $(APP_REPO_PATH)
+	cp metadata/metadata.json $(APP_REPO_PATH)/metadata.json
+	cp metadata/icon16.png $(APP_REPO_PATH)/icon16.png
+	cp metadata/icon32.png $(APP_REPO_PATH)/icon32.png
+	cp metadata/icon64.png $(APP_REPO_PATH)/icon64.png
+	cp $(BUILD)/application.bin $(APP_REPO_PATH)/application.bin
+	cp ayb.bin $(APP_REPO_PATH)/ayb.bin
+	@echo "=== App repository updated at $(APP_REPO_PATH) ==="
+
+# Movie resource
+#
+# ayb.bin is the preprocessed animation: tools/ayb_convert.py simulates the
+# SWF's display list frame by frame and emits absolute, pre-resolved state, so
+# the firmware never parses SWF at runtime. Regenerate it after changing the
+# converter. Requires Pillow and numpy.
+
+SWF ?= AYB_1.swf
+
+ayb.bin: $(SWF) $(wildcard tools/*.py)
+	PYTHONPATH=tools python3 tools/ayb_convert.py $(SWF) -o ayb.bin
+
+.PHONY: resource
+resource:
+	rm -f ayb.bin
+	$(MAKE) ayb.bin
+
+# Launcher icons. Original artwork, generated per size rather than downscaled
+# from one image so each stays crisp. Requires Pillow.
+.PHONY: app-icons
+app-icons:
+	python3 tools/make_icons.py -o metadata
+
+.PHONY: preview
+preview: ayb.bin
+	PYTHONPATH=tools python3 tools/ayb_preview.py ayb.bin --every $(or $(EVERY),180) -o preview
 
 # Preparation
 

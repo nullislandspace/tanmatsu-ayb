@@ -1,23 +1,36 @@
 {
-  "name": "Template Application",
-  "description": "Template application",
-  "categories": ["tools"],
-  "version": "0.0.1",
+  "name": "All Your Base",
+  "description": "Are Belong To Us",
+  "categories": [
+    "fun"
+  ],
+  "version": "1.0.0",
   "icon": {
     "16x16": "icon16.png",
     "32x32": "icon32.png",
     "64x64": "icon64.png"
   },
-  "author": "Badgeteam",
+  "author": "cavac",
   "license_type": "MIT",
   "application": [
     {
-      "targets": ["tanmatsu", "konsool"],
+      "targets": [
+        "tanmatsu",
+        "konsool"
+      ],
+      "external_only": true,
       "revision": 1,
       "type": "appfs",
       "executable": "application.bin",
       "assets": [
-        {"source_file": "application.bin", "target_file": "application.bin"}
+        {
+          "source_file": "application.bin",
+          "target_file": "application.bin"
+        },
+        {
+          "source_file": "ayb.bin",
+          "target_file": "ayb.bin"
+        }
       ]
     }
   ]
