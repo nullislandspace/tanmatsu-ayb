@@ -1,6 +1,6 @@
 dependencies:
   idf: ">=6.0.2"
-  badgeteam/badge-bsp: "=1.1.0"
+  badgeteam/badge-bsp: "=2.0.3"
   robotman2412/pax-gfx: "=2.2.2"
   # Capped below 2.6: from that version on the component adds a CMake
   # chip-revision gate that hard-fails with "requires ESP32-P4 chip version

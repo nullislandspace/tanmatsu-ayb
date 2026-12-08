@@ -23,6 +23,5 @@ components/badgeteam__badgelink/
 badgelink
 eim_config.toml
 # Movie source and its generated resource (regenerate with `make resource`)
-AYB_1.swf
 ayb.bin
 preview/
